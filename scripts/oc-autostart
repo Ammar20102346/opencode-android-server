@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Runs at boot when Termux:Boot is installed and opened once.
+command -v sshd >/dev/null 2>&1 && sshd 2>/dev/null
+"$HOME/bin/oc-ctl" start >/dev/null 2>&1

@@ -1,0 +1,14 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Runs the OpenCode server inside Alpine (proot) for OpenCode Mobile on this phone.
+set -eu
+BASE="$HOME/.local/share/opencode-mobile"
+PW_FILE="$BASE/server-password"
+[ -s "$PW_FILE" ] || { echo "missing $PW_FILE" >&2; exit 1; }
+mkdir -p "$BASE"
+exec proot-distro login alpine \
+  --bind "$HOME:/host" \
+  --bind "$BASE:/oc-mobile" \
+  -- env -i \
+  HOME=/root TERM=xterm-256color \
+  PATH=/root/.opencode/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+  bash -lc 'cd /root/code && OPENCODE_PASSWORD="$(cat /oc-mobile/server-password)" exec /usr/local/bin/opencode serve --hostname 0.0.0.0 --port 4096'

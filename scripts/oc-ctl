@@ -1,0 +1,45 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Start/stop/status helper for the OpenCode phone server.
+# No wake lock is acquired on purpose so the phone can sleep normally.
+set -u
+BASE="$HOME/.local/share/opencode-mobile"
+LOG="$BASE/server.log"
+PW_FILE="$BASE/server-password"
+LAUNCHER="$HOME/bin/oc-app-server"
+PORT=4096
+PAT='opencode serve --hostname 0.0.0.0 --port 4096'
+
+running() { pgrep -f "$PAT" >/dev/null 2>&1; }
+
+case "${1:-status}" in
+  start)
+    if running; then echo "already running"; exit 0; fi
+    mkdir -p "$BASE"; touch "$LOG"
+    if command -v setsid >/dev/null 2>&1; then
+      setsid nohup "$LAUNCHER" </dev/null >>"$LOG" 2>&1 &
+    else
+      nohup "$LAUNCHER" </dev/null >>"$LOG" 2>&1 &
+    fi
+    echo "starting..."
+    for i in $(seq 1 30); do
+      sleep 1
+      if curl -sS --max-time 2 -o /dev/null --user "opencode:$(cat "$PW_FILE")" "http://127.0.0.1:$PORT/api/info" 2>/dev/null; then echo "ready: http://127.0.0.1:$PORT"; exit 0; fi
+    done
+    echo "failed to become ready; see: oc-ctl logs" >&2; exit 1
+    ;;
+  stop)
+    pkill -f 'opencode serve --hostname 127.0.0.1 --port 4096' 2>/dev/null || true
+    pkill -f "$PAT" 2>/dev/null || true
+    command -v termux-wake-unlock >/dev/null 2>&1 && termux-wake-unlock || true
+    echo "stopped"
+    ;;
+  status)
+    if running; then echo "process: running"; else echo "process: stopped"; fi
+    if [ -s "$PW_FILE" ]; then
+      curl -sS --max-time 3 --user "opencode:$(cat "$PW_FILE")" "http://127.0.0.1:$PORT/api/info" || true; echo
+    fi
+    ;;
+  logs) tail -n "${2:-40}" "$LOG" ;;
+  restart) "$0" stop; sleep 2; "$0" start ;;
+  *) echo "usage: oc-ctl start|stop|restart|status|logs [N]" ;;
+esac
