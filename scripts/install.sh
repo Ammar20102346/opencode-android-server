@@ -144,6 +144,27 @@ SCRIPT
 
 chmod 700 "$BIN_DIR/oc-app-server" "$BIN_DIR/oc-ctl" "$HOME/.termux/boot/oc-autostart"
 
+# --- 5b. Termux:Widget launcher shortcuts ------------------------------------
+say "Installing Termux:Widget shortcuts..."
+mkdir -p "$HOME/.shortcuts/tasks" "$HOME/.shortcuts/icons" "$HOME/.termux/widget/dynamic_shortcuts"
+
+cat > "$HOME/.shortcuts/OpenCode" <<'SCRIPT'
+#!/data/data/com.termux/files/usr/bin/bash
+# Start the OpenCode server, then open the OpenCode app.
+"$HOME/bin/oc-ctl" start >/dev/null 2>&1
+am start -n ai.opencode.mobilecode/ai.opencode.app.MainActivity >/dev/null 2>&1 || true
+exit 0
+SCRIPT
+cp "$HOME/.shortcuts/OpenCode" "$HOME/.termux/widget/dynamic_shortcuts/OpenCode"
+
+cat > "$HOME/.shortcuts/tasks/oc-start" <<'SCRIPT'
+#!/data/data/com.termux/files/usr/bin/bash
+# Start the OpenCode server in the background only.
+"$HOME/bin/oc-ctl" start >/dev/null 2>&1
+SCRIPT
+
+chmod 700 "$HOME/.shortcuts/OpenCode" "$HOME/.termux/widget/dynamic_shortcuts/OpenCode" "$HOME/.shortcuts/tasks/oc-start"
+
 # Start server when Termux opens (fallback if Termux:Boot is blocked).
 if ! grep -q 'oc-ctl.*start' "$HOME/.bashrc" 2>/dev/null; then
   cat >> "$HOME/.bashrc" <<'RC'
@@ -168,5 +189,11 @@ echo
 echo "Connect the OpenCode Mobile app: Servers -> Add server ->"
 echo "  address http://127.0.0.1:4096, username opencode, password above."
 echo
-echo "For auto-start after reboot: install Termux:Boot (same source as Termux),"
-echo "open it once, and allow Termux auto-launch + unrestricted battery."
+echo "On the computer (USB debugging enabled), run scripts/adb-setup.sh once to stop"
+echo "Android from freezing Termux in the background (no VPN / no wake-lock needed):"
+echo "  bash scripts/adb-setup.sh"
+echo
+echo "Auto-start: install Termux:Boot (same source as Termux), open it once, and allow"
+echo "Termux auto-launch + unrestricted battery."
+echo "1x1 shortcut: open Termux:Widget -> CREATE SHORTCUTS, then long-press the"
+echo "Termux:Widget icon and drag 'OpenCode' to the home screen."
